@@ -1,6 +1,7 @@
 import { PropertyService } from '../propertyService'
 import { Property, PropertyFilters } from '@/types/property'
 import { mockProperties } from '@/utils/mockData'
+import { apiClient } from '../api'
 
 // Mock the apiClient
 jest.mock('../api', () => ({
@@ -17,18 +18,26 @@ describe('PropertyService', () => {
 
   describe('getAllProperties', () => {
     it('should fetch all properties successfully', async () => {
-      const { apiClient } = require('../api')
-      apiClient.get.mockResolvedValue({ data: mockProperties })
+      (apiClient.get as jest.Mock).mockResolvedValue({ 
+        data: { 
+          items: mockProperties,
+          totalCount: mockProperties.length,
+          pageNumber: 1,
+          pageSize: 10,
+          totalPages: 1,
+          hasPreviousPage: false,
+          hasNextPage: false
+        } 
+      })
 
       const result = await PropertyService.getAllProperties()
 
-      expect(apiClient.get).toHaveBeenCalledWith('/properties')
+      expect(apiClient.get).toHaveBeenCalledWith('/properties?pageNumber=1&pageSize=10')
       expect(result).toEqual(mockProperties)
     })
 
     it('should return mock data when API call fails', async () => {
-      const { apiClient } = require('../api')
-      apiClient.get.mockRejectedValue(new Error('Network error'))
+      (apiClient.get as jest.Mock).mockRejectedValue(new Error('Network error'))
 
       const result = await PropertyService.getAllProperties()
       expect(result).toEqual(mockProperties)
@@ -37,8 +46,7 @@ describe('PropertyService', () => {
 
   describe('getPropertyById', () => {
     it('should fetch a single property successfully', async () => {
-      const { apiClient } = require('../api')
-      apiClient.get.mockResolvedValue({ data: mockProperties[0] })
+      (apiClient.get as jest.Mock).mockResolvedValue({ data: mockProperties[0] })
 
       const result = await PropertyService.getPropertyById('1')
 
@@ -47,16 +55,14 @@ describe('PropertyService', () => {
     })
 
     it('should return mock property when API call fails', async () => {
-      const { apiClient } = require('../api')
-      apiClient.get.mockRejectedValue(new Error('Network error'))
+      (apiClient.get as jest.Mock).mockRejectedValue(new Error('Network error'))
 
       const result = await PropertyService.getPropertyById('1')
       expect(result).toEqual(mockProperties[0])
     })
 
     it('should throw error when property not found in mock data', async () => {
-      const { apiClient } = require('../api')
-      apiClient.get.mockRejectedValue(new Error('Network error'))
+      (apiClient.get as jest.Mock).mockRejectedValue(new Error('Network error'))
 
       await expect(PropertyService.getPropertyById('999')).rejects.toThrow('Property not found')
     })

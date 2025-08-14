@@ -3,6 +3,7 @@
 import { Property } from '@/types/property'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
+import { useState } from 'react'
 
 interface PropertyCardProps {
   property: Property
@@ -10,6 +11,7 @@ interface PropertyCardProps {
 
 export default function PropertyCard({ property }: PropertyCardProps) {
   const router = useRouter()
+  const [imageError, setImageError] = useState(false)
 
   const handleCardClick = () => {
     router.push(`/property/${property.id}`)
@@ -42,6 +44,13 @@ export default function PropertyCard({ property }: PropertyCardProps) {
     return colors[colorIndex]
   }
 
+  const handleImageError = () => {
+    console.warn(`Failed to load image for property: ${property.name}`)
+    setImageError(true)
+  }
+
+  const shouldShowImage = property.mainImage && !imageError
+
   return (
     <div
       onClick={handleCardClick}
@@ -49,11 +58,24 @@ export default function PropertyCard({ property }: PropertyCardProps) {
     >
       {/* Property Image */}
       <div className="relative h-48 bg-gray-200 overflow-hidden">
-        <div className={`w-full h-full ${getPlaceholderImage(property.name)} flex items-center justify-center`}>
-          <div className="text-white text-4xl font-bold opacity-50">
-            {property.name.charAt(0).toUpperCase()}
+        {shouldShowImage && property.mainImage ? (
+          <Image
+            src={property.mainImage}
+            alt={property.name}
+            fill
+            className="object-cover group-hover:scale-105 transition-transform duration-300"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            onError={handleImageError}
+            unoptimized={property.mainImage.includes('millionluxury.com')}
+            priority={false}
+          />
+        ) : (
+          <div className={`w-full h-full ${getPlaceholderImage(property.name)} flex items-center justify-center`}>
+            <div className="text-white text-4xl font-bold opacity-50">
+              {property.name.charAt(0).toUpperCase()}
+            </div>
           </div>
-        </div>
+        )}
         <div className="absolute top-3 right-3">
           <button className="bg-white rounded-full p-2 shadow-md hover:bg-gray-50 transition-colors duration-200">
             <svg

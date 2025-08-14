@@ -14,16 +14,26 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetchProperties()
+    fetchAllProperties()
   }, [])
 
-  const fetchProperties = async () => {
+  const fetchAllProperties = async () => {
     try {
       setLoading(true)
       setError(null)
-      const data = await PropertyService.getAllProperties()
-      setProperties(data)
-      setFilteredProperties(data)
+      
+      // Initialize cache with all pages
+      await PropertyService.initializeCache()
+      const cityGroups = PropertyService.getPropertiesByCity()
+      const allProperties = Object.values(cityGroups).flat()
+      
+      setProperties(allProperties)
+      setFilteredProperties(allProperties)
+      
+      // Debug: Log all properties loaded
+      console.log(`Total properties loaded: ${PropertyService.getLoadedPropertiesCount()}`)
+      console.log(`Properties in state: ${allProperties.length}`)
+      console.log('City groups:', Object.keys(cityGroups).map(city => `${city}: ${cityGroups[city].length} properties`))
     } catch (err) {
       setError('Failed to load properties. Please try again later.')
       console.error('Error fetching properties:', err)
@@ -58,7 +68,7 @@ export default function HomePage() {
           <div className="text-center py-12">
             <div className="text-red-600 text-lg mb-4">{error}</div>
             <button
-              onClick={fetchProperties}
+              onClick={fetchAllProperties}
               className="bg-primary-600 text-white px-4 py-2 rounded-md hover:bg-primary-700 transition-colors duration-200"
             >
               Try Again
@@ -88,7 +98,16 @@ export default function HomePage() {
         <PropertyFilters onFiltersChange={handleFiltersChange} />
 
         {/* Property List */}
-        <PropertyList properties={filteredProperties} />
+        <PropertyList 
+          properties={filteredProperties} 
+        />
+
+        {/* Total properties info */}
+        <div className="text-center py-8">
+          <p className="text-gray-500">
+            Showing {filteredProperties.length} of {properties.length} total properties
+          </p>
+        </div>
       </main>
     </div>
   )
